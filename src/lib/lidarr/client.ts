@@ -1,4 +1,5 @@
 import axios, { AxiosError, type AxiosRequestConfig } from 'axios';
+import { outboundRequest } from '@/lib/outbound/request';
 import { getSettings } from '@/lib/settings';
 import { redactSecrets } from '@/lib/security';
 import {
@@ -185,7 +186,7 @@ export class LidarrClient {
   ): Promise<T> {
     const { url, apiKey } = await this.resolveConfig();
     try {
-      const res = await axios.request<T>({
+      const res = await outboundRequest<T>({
         method,
         url: `${url}${path}`,
         params: options?.params,

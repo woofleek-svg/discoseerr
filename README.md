@@ -58,6 +58,12 @@ Compose reads `.env` automatically. Blank Plex and Lidarr values are intentional
 | `SESSION_SECRET` | Session encryption secret; a random persistent secret is generated when blank |
 | `COOKIE_SECURE` | Set to `true` only when serving exclusively over HTTPS |
 | `ALLOWED_DEV_ORIGINS` | Comma-separated hostnames for Next.js development HMR |
+| `OUTBOUND_MAX_CONCURRENCY` | Shared Lidarr/Deezer/ListenBrainz request slots; default `4` |
+| `OUTBOUND_MAX_RATE_PER_SECOND` | Shared request-start rate; default `8`, use `0` to disable spacing |
+| `OUTBOUND_MAX_QUEUE` | Bounded waiting queue; default `32`, use `0` to reject immediately when busy |
+| `OUTBOUND_MAX_RETRIES` | Retries after the initial attempt for HTTP 429/503; default `2` |
+| `OUTBOUND_BACKOFF_BASE_MS` | Initial exponential backoff plus jitter; default `250` |
+| `OUTBOUND_BACKOFF_MAX_MS` | Maximum exponential component; default `5000` (Retry-After still wins) |
 
 SQLite data is stored in the `discoseerr-data` named volume. `docker compose down` preserves it; `docker compose down -v` deletes it.
 

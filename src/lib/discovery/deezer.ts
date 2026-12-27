@@ -1,5 +1,5 @@
-import axios from 'axios';
 import { normalizeArtistName } from '@/lib/discovery/plex-history';
+import { outboundRequest } from '@/lib/outbound/request';
 import {
   findArtistMediaCacheBatch,
   findArtistMediaCacheOne,
@@ -36,6 +36,19 @@ function deezerBase(): string {
   return (process.env.DEEZER_API_URL || 'https://api.deezer.com').replace(/\/$/, '');
 }
 
+function deezerGet<T>(
+  path: string,
+  params: Record<string, string | number>,
+  timeout: number
+) {
+  return outboundRequest<T>({
+    method: 'GET',
+    url: `${deezerBase()}${path}`,
+    params,
+    timeout,
+  });
+}
+
 function isValidHttpUrl(raw?: string | null): boolean {
   if (!raw || !raw.trim()) return false;
   try {
@@ -56,10 +69,7 @@ async function searchDeezerArtist(
   name: string
 ): Promise<{ deezerArtistId: number | null; coverUrl: string | null }> {
   try {
-    const res = await axios.get(`${deezerBase()}/search/artist`, {
-      params: { q: name, limit: 5 },
-      timeout: 3500,
-    });
+    const res = await deezerGet<unknown>('/search/artist', { q: name, limit: 5 }, 3500);
     const list = (res.data as { data?: Array<Record<string, unknown>> })?.data;
     if (!Array.isArray(list) || list.length === 0) {
       return { deezerArtistId: null, coverUrl: null };
@@ -222,10 +232,7 @@ export async function fetchDeezerArtistPreview(opts: {
   if (!deezerId) return null;
 
   try {
-    const res = await axios.get(`${deezerBase()}/artist/${deezerId}/top`, {
-      params: { limit: 5 },
-      timeout: 4500,
-    });
+    const res = await deezerGet<unknown>(`/artist/${deezerId}/top`, { limit: 5 }, 4500);
     const tracks = (res.data as { data?: Array<Record<string, unknown>> })?.data;
     if (!Array.isArray(tracks) || tracks.length === 0) return null;
 
@@ -264,10 +271,11 @@ export async function fetchDeezerRelatedArtistNames(
   if (!cleanName) return [];
 
   try {
-    const searchRes = await axios.get(`${deezerBase()}/search/artist`, {
-      params: { q: cleanName, limit: 3 },
-      timeout: 3500,
-    });
+    const searchRes = await deezerGet<unknown>(
+      '/search/artist',
+      { q: cleanName, limit: 3 },
+      3500
+    );
     const list = (searchRes.data as { data?: Array<Record<string, unknown>> })?.data;
     if (!Array.isArray(list) || list.length === 0) return [];
 
@@ -278,10 +286,11 @@ export async function fetchDeezerRelatedArtistNames(
     const deezerId = Number(matched?.id);
     if (!Number.isInteger(deezerId) || deezerId <= 0) return [];
 
-    const relRes = await axios.get(`${deezerBase()}/artist/${deezerId}/related`, {
-      params: { limit: 10 },
-      timeout: 4000,
-    });
+    const relRes = await deezerGet<unknown>(
+      `/artist/${deezerId}/related`,
+      { limit: 10 },
+      4000
+    );
     const related = (relRes.data as { data?: Array<Record<string, unknown>> })?.data;
     if (!Array.isArray(related)) return [];
 
