@@ -1,4 +1,4 @@
-import axios from 'axios';
+import { outboundRequest } from '@/lib/outbound/request';
 import {
   findSimilarityCacheBatch,
   upsertSimilarityCacheRow,
@@ -33,37 +33,30 @@ async function postSimilarArtistsChunk(
   chunk: string[]
 ): Promise<unknown> {
   const minGapMs = process.env.VITEST ? 0 : 350;
-  const retryDelayMs = process.env.VITEST ? 20 : 1200;
-
-  for (let attempt = 0; attempt < 2; attempt++) {
-    if (minGapMs > 0 && globalForLb.lastLbPostAt) {
-      const wait = minGapMs - (Date.now() - globalForLb.lastLbPostAt);
-      if (wait > 0) await sleep(wait);
-    }
-    globalForLb.lastLbPostAt = Date.now();
-
-    const res = await axios.post(
-      endpoint,
-      [{ artist_mbids: chunk, algorithm: ALGORITHM }],
-      {
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        timeout: 7000,
-        validateStatus: () => true,
-      }
-    );
-
-    if (res.status >= 200 && res.status < 300) {
-      return res.data;
-    }
-    if ((res.status === 429 || res.status === 503) && attempt === 0) {
-      await sleep(retryDelayMs);
-      continue;
-    }
-    throw new Error(`ListenBrainz returned HTTP ${res.status}`);
+  if (minGapMs > 0 && globalForLb.lastLbPostAt) {
+    const wait = minGapMs - (Date.now() - globalForLb.lastLbPostAt);
+    if (wait > 0) await sleep(wait);
   }
-  return [];
+  globalForLb.lastLbPostAt = Date.now();
+
+  const res = await outboundRequest<unknown>(
+    {
+      method: 'POST',
+      url: endpoint,
+      data: [{ artist_mbids: chunk, algorithm: ALGORITHM }],
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      timeout: 7000,
+      validateStatus: () => true,
+    },
+    {
+      coalesceKey: `listenbrainz:${endpoint}:${ALGORITHM}:${[...chunk].sort().join(',')}`,
+    }
+  );
+
+  if (res.status >= 200 && res.status < 300) return res.data;
+  throw new Error(`ListenBrainz returned HTTP ${res.status}`);
 }
 
 function listenBrainzBase(): string {
