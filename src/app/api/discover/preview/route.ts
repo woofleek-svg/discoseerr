@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { authErrorResponse, requireUser } from '@/lib/auth/session';
+import { checkDiscoveryRateLimit } from '@/lib/inbound/rate-limit';
 import { fetchDeezerArtistPreview } from '@/lib/discovery/deezer';
 import { noStoreJson, safeErrorMessage } from '@/lib/security';
 
@@ -7,7 +8,9 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 export async function GET(request: NextRequest) {
   try {
-    await requireUser();
+    const user = await requireUser();
+    const rateLimited = checkDiscoveryRateLimit(request, user.id);
+    if (rateLimited) return rateLimited;
 
     const sp = request.nextUrl.searchParams;
     const artist = sp.get('artist')?.trim() ?? '';
