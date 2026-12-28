@@ -64,6 +64,15 @@ Compose reads `.env` automatically. Blank Plex and Lidarr values are intentional
 | `OUTBOUND_MAX_RETRIES` | Retries after the initial attempt for HTTP 429/503; default `2` |
 | `OUTBOUND_BACKOFF_BASE_MS` | Initial exponential backoff plus jitter; default `250` |
 | `OUTBOUND_BACKOFF_MAX_MS` | Maximum exponential component; default `5000` (Retry-After still wins) |
+| `INBOUND_USER_LIMIT_PER_MINUTE` | Shared search/discovery requests per authenticated user; default `120`, use `0` to disable |
+| `INBOUND_IP_LIMIT_PER_MINUTE` | Shared search/discovery requests per client IP; default `300`, use `0` to disable |
+| `INBOUND_TRUST_PROXY` | Set to `true` only behind a reverse proxy that correctly sets `X-Forwarded-For`; default `false` |
+
+Search, discovery, discovery-preview, and similar-artist routes share fixed one-minute
+windows. Excess requests receive HTTP 429 with `Retry-After` and a JSON `retryAfter`
+value in seconds. Forwarding headers are ignored by default because route handlers do
+not expose the socket address; without a trusted proxy, direct requests share one IP
+bucket. Enable `INBOUND_TRUST_PROXY` only when your reverse proxy sets the header.
 
 SQLite data is stored in the `discoseerr-data` named volume. `docker compose down` preserves it; `docker compose down -v` deletes it.
 

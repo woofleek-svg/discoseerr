@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/db';
 import { authErrorResponse, requireUser } from '@/lib/auth/session';
+import { checkDiscoveryRateLimit } from '@/lib/inbound/rate-limit';
 import {
   computeAlbumAvailability,
   computeArtistAvailability,
@@ -23,6 +24,8 @@ export async function GET(request: NextRequest) {
 
   try {
     const user = await requireUser();
+    const rateLimited = checkDiscoveryRateLimit(request, user.id);
+    if (rateLimited) return rateLimited;
 
     if (!term) {
       return noStoreJson({

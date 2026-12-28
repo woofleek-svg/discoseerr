@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/db';
 import { authErrorResponse, requireUser } from '@/lib/auth/session';
+import { checkDiscoveryRateLimit } from '@/lib/inbound/rate-limit';
 import {
   buildUserDiscovery,
   emptyDiscoveryPayload,
@@ -17,6 +18,8 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export async function GET(request?: NextRequest) {
   try {
     const user = await requireUser();
+    const rateLimited = checkDiscoveryRateLimit(request, user.id);
+    if (rateLimited) return rateLimited;
     const sp = request?.nextUrl.searchParams;
     const forceRefresh = sp?.get('refresh') === '1';
     const shuffle = sp?.get('shuffle') === '1';

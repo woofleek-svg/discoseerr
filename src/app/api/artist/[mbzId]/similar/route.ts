@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { authErrorResponse, requireUser } from '@/lib/auth/session';
+import { checkDiscoveryRateLimit } from '@/lib/inbound/rate-limit';
 import { getSimilarArtistsForMbz } from '@/lib/discovery/similar';
 import { noStoreJson, safeErrorMessage } from '@/lib/security';
 
@@ -11,6 +12,8 @@ export async function GET(
 ) {
   try {
     const user = await requireUser();
+    const rateLimited = checkDiscoveryRateLimit(request, user.id);
+    if (rateLimited) return rateLimited;
     const { mbzId } = await context.params;
     const cleanMbid = mbzId?.trim().toLowerCase() ?? '';
     if (!UUID_RE.test(cleanMbid)) {
