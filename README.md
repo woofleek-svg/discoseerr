@@ -94,7 +94,12 @@ Prisma migrations live in `prisma/migrations` and are applied transactionally at
 
 ## Operational notes
 
-- The in-process scheduler and discovery cache assume **one application replica**.
+- Scheduled Lidarr polling uses node-cron distributed coordination backed by the
+  shared SQLite database. Run every replica with the same `discoseerr-data`
+  volume and synchronize clocks with NTP; each five-minute fire has one winning
+  replica. The 10-minute lease is a crash-recovery safety window and must exceed
+  the poll's worst-case runtime.
+- The in-process discovery cache assumes **one application replica**.
 - Secrets belong in `.env` or the SQLite settings table, never in Git.
 - The Plex authentication flow is derived from Seerr; see `NOTICE` and `LICENSE`.
 
