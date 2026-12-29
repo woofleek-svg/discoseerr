@@ -3,7 +3,11 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 
-const scratch = '/root/.hermes/profiles/github-maint-bot/cache/scratch';
+const scratch = path.join(
+  process.cwd(),
+  'data',
+  `scheduler-tests-${process.pid}`
+);
 const dbPath = path.join(
   scratch,
   `discoseerr-scheduler-${process.pid}-${randomUUID()}.db`
@@ -13,6 +17,7 @@ process.env.SESSION_SECRET = 'scheduler-test-session-secret-0123456789abcdef';
 process.env.VITEST = '1';
 
 async function initializeDb() {
+  await fs.mkdir(scratch, { recursive: true });
   const { ensureDbInitialized, prisma } = await import('@/lib/db');
   await ensureDbInitialized();
   return prisma;
@@ -21,11 +26,7 @@ async function initializeDb() {
 afterAll(async () => {
   const { prisma } = await import('@/lib/db');
   await prisma.$disconnect();
-  await Promise.all(
-    [dbPath, `${dbPath}-wal`, `${dbPath}-shm`].map((file) =>
-      fs.rm(file, { force: true })
-    )
-  );
+  await fs.rm(scratch, { recursive: true, force: true });
 });
 
 describe('SQLite distributed run coordinator', () => {
