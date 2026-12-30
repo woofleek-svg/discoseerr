@@ -90,6 +90,20 @@ npm run build
 npm run audit:prod
 ```
 
+Browser onboarding and accessibility smoke tests are opt-in and separate from the
+default Vitest command:
+
+```bash
+npx playwright install chromium
+npm run test:browser
+```
+
+The Playwright workflow starts an isolated Next.js server and local mock Plex and
+Lidarr services. It uses `data/browser-smoke.db`, needs no real Plex grant or
+credentials, and saves `test-results/onboarding-login.png`. The manually dispatched
+`browser-smoke` GitHub Actions workflow uploads the browser artifacts. Browser tests
+never run as part of `npm test`.
+
 Prisma migrations live in `prisma/migrations` and are applied transactionally at startup. Fresh Docker volumes are initialized automatically; existing volumes are baselined and upgraded without losing data. Back up the named volume before schema upgrades.
 
 ## Operational notes
