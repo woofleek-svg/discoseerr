@@ -105,19 +105,16 @@ jobs:
           image="ghcr.io/${{ github.repository }}:${GITHUB_REF_NAME}"
           container="discoseerr-release-check-$$"
           volume="discoseerr-release-check-data-$$"
-          cleanup() {
-            if docker container inspect "$container" >/dev/null 2>&1; then
-              docker rm -f "$container" >/dev/null
-            fi
-            if docker volume inspect "$volume" >/dev/null 2>&1; then
-              docker volume rm "$volume" >/dev/null
-            fi
-          }
-          trap cleanup EXIT
+          trap 'if docker container inspect "$container" >/dev/null 2>&1; then
+            docker rm -f "$container" >/dev/null
+          fi
+          if docker volume inspect "$volume" >/dev/null 2>&1; then
+            docker volume rm "$volume" >/dev/null
+          fi' EXIT
           docker pull --platform linux/amd64 "$image"
           docker run -d --platform linux/amd64 --name "$container" \
             -v "$volume:/app/data" "$image"
-          for attempt in $(seq 1 24); do
+          for ((attempt=1; attempt<=24; attempt++)); do
             status="$(docker inspect --format '{{.State.Health.Status}}' "$container")"
             if [[ "$status" == "healthy" ]]; then
               echo "Published image passed /api/status healthcheck"
