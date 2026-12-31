@@ -92,6 +92,27 @@ npm run audit:prod
 
 Prisma migrations live in `prisma/migrations` and are applied transactionally at startup. Fresh Docker volumes are initialized automatically; existing volumes are baselined and upgraded without losing data. Back up the named volume before schema upgrades.
 
+### SQLite backup and restore
+
+Run these commands from the repository root with the normal Compose project selected. Backups use SQLite's online `VACUUM INTO`, so the application can remain running during backup. The recovery script executes inside the application image and does not require the Prisma CLI or a `sqlite3` binary.
+
+```bash
+mkdir -p backups
+bash scripts/sqlite-recovery.sh backup "$PWD/backups/discoseerr-$(date +%Y%m%d-%H%M%S).db"
+```
+
+Keep the backup outside the named volume. To restore, stop the application first; the wrapper refuses to replace a live database. Restoration atomically replaces `discoseerr.db`, removes stale SQLite sidecar files, and restores ownership for the container's `node` user.
+
+```bash
+docker compose stop discoseerr
+bash scripts/sqlite-recovery.sh restore "$PWD/backups/discoseerr-20261231-000000.db"
+docker compose start discoseerr
+```
+
+Confirm `/api/status` is healthy and that existing users, artists, and requests are present. On startup, legacy databases are baselined automatically and the `Request.qualityProfileId` column is added when absent; do not run `prisma migrate reset`. For rollback, stop the app, restore the previous backup with the same command, and start it again.
+
+`npm run test:recovery` performs a real backup/restore cycle in a disposable Compose project with its own named volume, which is removed afterward. It never uses the production `discoseerr-data` volume. The default Vitest suite separately covers fresh and legacy migration recovery.
+
 ## Operational notes
 
 - The in-process scheduler and discovery cache assume **one application replica**.

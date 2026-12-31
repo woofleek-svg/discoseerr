@@ -11,7 +11,8 @@ data
 *.key
 .cache
 tests
-scripts
+scripts/*
+!scripts/sqlite-recovery.mjs
 vitest.config.mts
 docs
 AGENTS.md
