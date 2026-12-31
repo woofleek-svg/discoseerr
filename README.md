@@ -67,6 +67,10 @@ Compose reads `.env` automatically. Blank Plex and Lidarr values are intentional
 
 SQLite data is stored in the `discoseerr-data` named volume. `docker compose down` preserves it; `docker compose down -v` deletes it.
 
+## Releases and published images
+
+Release tags publish multi-architecture images to `ghcr.io/woofleek-svg/discoseerr`, including semantic-version and `latest` tags. See [RELEASING.md](docs/RELEASING.md) for versioning, SBOM/provenance, optional image-based Compose deployment, health verification, rollback, and image retention.
+
 ## Why not Ombi?
 
 Discoseerr searches through Lidarr’s artist and album lookup endpoints rather than calling MusicBrainz directly. Lidarr throttles and caches those upstream requests, avoiding the unthrottled MusicBrainz bursts that can make Ombi’s music results appear empty.
