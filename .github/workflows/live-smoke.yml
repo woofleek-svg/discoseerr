@@ -1,0 +1,26 @@
+name: live-integration-smoke
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Verify live Plex, Lidarr, and application integration
+        env:
+          PLEX_URL: ${{ secrets.PLEX_URL }}
+          PLEX_TOKEN: ${{ secrets.PLEX_TOKEN }}
+          LIDARR_URL: ${{ secrets.LIDARR_URL }}
+          LIDARR_API_KEY: ${{ secrets.LIDARR_API_KEY }}
+          APP_URL: ${{ secrets.APP_URL }}
+        run: npm run test:live
