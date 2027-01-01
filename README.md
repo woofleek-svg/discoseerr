@@ -90,6 +90,23 @@ npm run build
 npm run audit:prod
 ```
 
+### Opt-in live integration smoke
+
+The default push/PR workflow remains hermetic and uses mocked services. To check a running
+instance against real Plex and Lidarr payloads, dispatch the **live-integration-smoke** GitHub
+Actions workflow with the `PLEX_URL`, `PLEX_TOKEN`, `LIDARR_URL`, `LIDARR_API_KEY`, and `APP_URL`
+secrets. `APP_URL` must point to a running Discoseerr instance configured with the same Plex and
+Lidarr services. The workflow verifies `/api/status`, Plex identity, Lidarr authentication, and
+the administrator setup fields; missing configuration produces a clear skip message.
+
+The same checks can be run locally with the environment variables above:
+
+```bash
+npm run test:live
+```
+
+Secrets are redacted from smoke-test output and are never committed.
+
 Prisma migrations live in `prisma/migrations` and are applied transactionally at startup. Fresh Docker volumes are initialized automatically; existing volumes are baselined and upgraded without losing data. Back up the named volume before schema upgrades.
 
 ## Operational notes

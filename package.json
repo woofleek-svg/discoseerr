@@ -16,6 +16,7 @@
     "test": "vitest run",
     "audit:prod": "npm audit --omit=dev --omit=optional --audit-level=high",
     "lidarr:verify": "node --experimental-strip-types scripts/verify-lidarr-live.ts",
+    "test:live": "node --experimental-strip-types scripts/verify-live-integrations.ts",
     "postinstall": "prisma generate",
     "db:push": "prisma db push",
     "db:migrate": "prisma migrate deploy"
