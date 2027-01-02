@@ -92,6 +92,39 @@ npm run audit:prod
 
 Prisma migrations live in `prisma/migrations` and are applied transactionally at startup. Fresh Docker volumes are initialized automatically; existing volumes are baselined and upgraded without losing data. Back up the named volume before schema upgrades.
 
+### Dependency maintenance
+
+Dependabot checks npm packages, GitHub Actions, and Docker base images weekly and opens pull
+requests for review. Updates are not merged automatically.
+
+Run `npm run audit:prod` for the repeatable production audit. It intentionally omits optional
+peers because the Prisma 6.19 CLI peer pulls in `@prisma/config`, whose `deepmerge-ts` and `effect`
+dependencies currently have high-severity advisories. Continue to run a full `npm audit` during
+development reviews; the Prisma upgrade below is the follow-up for those findings.
+
+### Prisma 7/8 compatibility plan
+
+Prisma 7/8 cannot be adopted by changing package versions alone. The application currently uses
+the `prisma-client-js` generator, the default client output, and `new PrismaClient()` in
+`src/lib/db.ts`; the startup migrator calls raw SQL and transaction APIs on that client.
+
+1. Upgrade `prisma` and `@prisma/client` together to 7.x. Move the package to ESM, align the
+   TypeScript module settings with Prisma's requirements, and add `prisma.config.ts` for the schema,
+   migration directory, and `DATABASE_URL`. Load environment variables explicitly for CLI commands.
+2. Replace the generator with `prisma-client` and its required output path, then update the client
+   import in `src/lib/db.ts`.
+3. Add `better-sqlite3` and `@prisma/adapter-better-sqlite3`, construct `PrismaBetterSqlite3` with
+   the resolved SQLite URL, and pass the adapter to `PrismaClient`. Select the `unixepoch-ms`
+   timestamp format to preserve the existing DateTime representation.
+4. Verify the raw SQL startup migrator against the adapter, including fresh and legacy database
+   baselines, migration checksum failures, and transaction rollback. Update the Dockerfile for the
+   generated client and native adapter binding.
+5. Treat Prisma 8 as a follow-up after the Prisma 7 migration. Prisma's official Prisma 6-to-8
+   upgrade guide directs non-MongoDB applications through Prisma 7 first.
+
+See the [Prisma 7 upgrade guide](https://www.prisma.io/docs/guides/upgrade-prisma-orm/v7) and
+[SQLite driver adapter documentation](https://www.prisma.io/docs/orm/v7/core-concepts/supported-databases/sqlite).
+
 ## Operational notes
 
 - The in-process scheduler and discovery cache assume **one application replica**.
